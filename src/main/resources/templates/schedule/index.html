@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/public-shell :: head('Lịch đặt sân trực tuyến')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container-fluid px-lg-4 py-4">
+    <!-- Top Date Picker Bar -->
+    <div class="sh-card p-3 mb-3">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-4">
+                <h1 class="h4 fw-bold mb-1">
+                    <i class="bi bi-calendar-week text-success me-2"></i>Lưới lịch đặt sân trực quan
+                </h1>
+                <div class="small text-muted">
+                    Ngày đang xem:
+                    <strong class="text-dark" th:text="${#temporals.format(selectedDate, 'dd/MM/yyyy')}"></strong>
+                    • <span class="badge bg-success-subtle text-success" th:text="${schedule.dayTypeLabel}"></span>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-center">
+                    <a th:each="d : ${quickDates}"
+                       th:href="@{/schedule(date=${d})}"
+                       class="schedule-date-pill"
+                       th:classappend="${d.equals(selectedDate)} ? 'active'">
+                        <div class="small fw-bold"
+                             th:text="${d.equals(today) ? 'Hôm nay' : (d.equals(today.plusDays(1)) ? 'Ngày mai' : #temporals.format(d, 'EEE'))}"></div>
+                        <div class="small" th:text="${#temporals.format(d, 'dd/MM')}"></div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-3">
+                <form th:action="@{/schedule}" method="get" class="d-flex gap-2 justify-content-lg-end">
+                    <input type="date" name="date" class="form-control form-control-sm"
+                           th:value="${selectedDate}" th:min="${today}" th:max="${maxDate}">
+                    <button type="submit" class="btn btn-sh-primary btn-sm text-nowrap">Xem ngày</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-1 small">
+        <div class="d-flex flex-wrap gap-3">
+            <span><span class="legend-dot" style="background:#ECFDF5;border:1.5px solid #A7F3D0;"></span>Còn trống (Nhấn để chọn)</span>
+            <span><span class="legend-dot" style="background:#047857;"></span>Đang chọn</span>
+            <span><span class="legend-dot" style="background:#FEE2E2;border:1.5px solid #FECACA;"></span>Đã có người đặt</span>
+            <span><span class="legend-dot" style="background:#F1F5F9;border:1.5px solid #E2E8F0;"></span>Đã qua giờ / Bảo trì</span>
+        </div>
+        <div class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Chính sách tự hủy: trước giờ chơi tối thiểu <strong th:text="${cancelCutoffHours}">2</strong> tiếng.
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Left: Interactive Schedule Matrix -->
+        <div class="col-xl-8">
+            <div class="schedule-table-wrap shadow-sm">
+                <table class="schedule-matrix" id="scheduleMatrix">
+                    <thead>
+                    <tr>
+                        <th class="court-col">Sân cầu lông</th>
+                        <th th:each="h : ${schedule.hours}"
+                            th:text="${(h < 10 ? '0' : '') + h + 'h'}">05h</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="court : ${schedule.courts}">
+                        <td class="court-col">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="fw-bold small" th:text="${court.courtName}">Sân 01</span>
+                            </div>
+                            <div class="mt-1 d-flex align-items-center gap-1">
+                                <span class="badge"
+                                      th:classappend="${court.courtType == 'VIP' ? 'badge-court-vip' : 'badge-court-standard'}"
+                                      style="font-size: 0.68rem;"
+                                      th:text="${court.courtType == 'VIP' ? 'VIP' : 'Tiêu chuẩn'}"></span>
+                                <span class="text-muted" style="font-size: 0.72rem;"
+                                      th:text="${#numbers.formatInteger(court.basePrice, 0, 'POINT')} + 'đ'"></span>
+                            </div>
+                        </td>
+                        <td th:each="slot : ${court.slots}">
+                            <button type="button"
+                                    class="slot-btn"
+                                    th:classappend="${slot.status == 'AVAILABLE' ? 'slot-available' : (slot.status == 'BOOKED' ? 'slot-booked' : (slot.status == 'MAINTENANCE' ? 'slot-maintenance' : 'slot-past'))}"
+                                    th:disabled="${slot.status != 'AVAILABLE'}"
+                                    th:data-court-id="${court.courtId}"
+                                    th:data-court-name="${court.courtName}"
+                                    th:data-hour="${slot.hour}"
+                                    th:data-time-label="${slot.timeLabel}"
+                                    th:data-price="${slot.price}"
+                                    th:data-pricing-label="${slot.pricingLabel}"
+                                    th:title="${slot.timeLabel + ' | ' + slot.pricingLabel + ' | ' + #numbers.formatInteger(slot.price, 0, 'POINT') + 'đ'}">
+                                <th:block th:switch="${slot.status}">
+                                    <th:block th:case="'AVAILABLE'">
+                                        <span class="fw-bold" th:text="${#numbers.formatInteger(slot.price.intValue() / 1000, 0)} + 'k'">80k</span>
+                                        <span style="font-size:0.65rem;opacity:0.85;">Trống</span>
+                                    </th:block>
+                                    <th:block th:case="'BOOKED'">
+                                        <i class="bi bi-lock-fill"></i>
+                                        <span style="font-size:0.64rem;"
+                                              th:text="${slot.bookingCode != null ? 'Đã đặt' : 'Đã đặt'}">Đã đặt</span>
+                                    </th:block>
+                                    <th:block th:case="'MAINTENANCE'">
+                                        <i class="bi bi-wrench"></i>
+                                        <span style="font-size:0.62rem;">Bảo trì</span>
+                                    </th:block>
+                                    <th:block th:case="*">
+                                        <span style="font-size:0.65rem;">Đã qua</span>
+                                    </th:block>
+                                </th:block>
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right: Booking Checkout Drawer -->
+        <div class="col-xl-4">
+            <div class="sh-card p-3 p-lg-4 sticky-top" style="top: 84px;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-bag-check text-success me-2"></i>Thông tin đặt sân</h2>
+                    <button type="button" id="clearSelectionBtn" class="btn btn-link btn-sm text-decoration-none text-danger p-0">
+                        Xóa chọn
+                    </button>
+                </div>
+
+                <div id="courtSwitchNotice" class="alert alert-info py-2 px-3 small d-none"></div>
+
+                <!-- Empty state -->
+                <div id="summaryEmpty" class="text-center py-4 px-2 border border-dashed rounded-3 bg-light">
+                    <i class="bi bi-hand-index-thumb fs-2 text-success d-block mb-2"></i>
+                    <div class="fw-semibold mb-1">Chưa chọn khung giờ nào</div>
+                    <p class="small text-muted mb-0">
+                        Hãy nhấn vào các ô màu xanh <strong class="text-success">Trống</strong> trên lưới lịch bên trái
+                        (có thể chọn nhiều khung giờ trên cùng 1 sân).
+                    </p>
+                </div>
+
+                <!-- Active checkout form -->
+                <form th:action="@{/bookings}" method="post" id="bookingCheckoutForm">
+                    <input type="hidden" name="courtId" id="hiddenCourtId">
+                    <input type="hidden" name="bookingDate" th:value="${selectedDate}">
+                    <div id="hiddenHoursContainer"></div>
+
+                    <div id="summaryActive" class="d-none">
+                        <div class="p-3 rounded-3 bg-success-subtle bg-opacity-50 mb-3">
+                            <div class="small text-muted">Sân &amp; Ngày chơi</div>
+                            <div class="fw-bold text-success" id="summaryCourtName"></div>
+                            <div class="small text-dark">
+                                <i class="bi bi-calendar-event me-1"></i>
+                                <span th:text="${#temporals.format(selectedDate, 'dd/MM/yyyy')}"></span>
+                                (<span th:text="${schedule.dayTypeLabel}"></span>)
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="small fw-semibold text-muted mb-1">Khung giờ đã chọn</div>
+                            <div id="summarySlotsList"></div>
+                        </div>
+
+                        <!-- Addon Services Accordion -->
+                        <div class="mb-3">
+                            <a class="small fw-semibold text-decoration-none d-flex justify-content-between align-items-center text-dark py-2 border-top border-bottom"
+                               data-bs-toggle="collapse" href="#addonServicesCollapse" role="button">
+                                <span><i class="bi bi-cup-straw text-success me-1"></i>Thêm dịch vụ (thuê vợt, cầu, nước)</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </a>
+                            <div class="collapse show pt-2" id="addonServicesCollapse">
+                                <div class="vstack gap-2" style="max-height: 210px; overflow-y: auto;">
+                                    <div th:each="svc : ${addonServices}"
+                                         class="d-flex justify-content-between align-items-center border rounded-3 px-2 py-1 bg-white">
+                                        <div class="pe-2">
+                                            <div class="small fw-semibold lh-sm" th:text="${svc.name}"></div>
+                                            <div class="text-success fw-semibold" style="font-size:0.75rem;"
+                                                 th:text="${#numbers.formatInteger(svc.price, 0, 'POINT')} + ' đ/' + ${svc.unit}"></div>
+                                        </div>
+                                        <div class="input-group input-group-sm" style="width: 96px; flex-shrink: 0;">
+                                            <button type="button" class="btn btn-outline-secondary addon-step-btn"
+                                                    th:data-target="'svc_qty_' + ${svc.id}" data-delta="-1">−</button>
+                                            <input type="number" min="0" th:max="${svc.stockQuantity < 20 ? svc.stockQuantity : 20}"
+                                                   value="0"
+                                                   th:id="'svc_qty_' + ${svc.id}"
+                                                   th:name="'serviceQuantities[' + ${svc.id} + ']'"
+                                                   th:data-price="${svc.price}"
+                                                   class="form-control text-center px-1 addon-qty-input">
+                                            <button type="button" class="btn btn-outline-secondary addon-step-btn"
+                                                    th:data-target="'svc_qty_' + ${svc.id}" data-delta="1">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Phương thức thanh toán</label>
+                            <div class="row g-2">
+                                <div class="col-6" th:each="pm : ${paymentMethods}">
+                                    <input type="radio" class="btn-check" name="paymentMethod"
+                                           th:id="'pm_' + ${pm.name()}"
+                                           th:value="${pm.name()}"
+                                           th:checked="${pm.name() == 'VIETQR'}">
+                                    <label class="btn btn-outline-success btn-sm w-100 py-2 rounded-3"
+                                           th:for="'pm_' + ${pm.name()}">
+                                        <i class="bi d-block fs-5 mb-1"
+                                           th:classappend="${pm.name() == 'VIETQR' ? 'bi-qr-code' : 'bi-cash-coin'}"></i>
+                                        <span style="font-size: 0.76rem;" th:text="${pm.displayName}"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold mb-1">Ghi chú cho sân (tùy chọn)</label>
+                            <input type="text" name="notes" class="form-control form-control-sm"
+                                   placeholder="VD: Chuẩn bị giúp 2 vợt nhẹ, bật quạt sớm...">
+                        </div>
+
+                        <!-- Price Breakdown -->
+                        <div class="p-3 rounded-3 bg-light mb-3 small">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Tiền sân</span>
+                                <span class="fw-semibold" id="summaryCourtAmount">0 đ</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Dịch vụ đi kèm</span>
+                                <span class="fw-semibold" id="summaryServiceAmount">0 đ</span>
+                            </div>
+                            <div class="d-flex justify-content-between pt-2 border-top fs-6">
+                                <span class="fw-bold">Tổng thanh toán</span>
+                                <span class="fw-bold text-success" id="summaryTotalAmount">0 đ</span>
+                            </div>
+                        </div>
+
+                        <div sec:authorize="isAuthenticated()">
+                            <button type="submit" id="submitBookingBtn" class="btn btn-sh-primary w-100 py-2" disabled>
+                                <i class="bi bi-check2-circle me-2"></i>Xác nhận đặt sân ngay
+                            </button>
+                        </div>
+                        <div sec:authorize="isAnonymous()">
+                            <a th:href="@{/login}" class="btn btn-sh-primary w-100 py-2">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập để hoàn tất đặt sân
+                            </a>
+                            <div class="text-center small text-muted mt-2">
+                                Chưa có tài khoản? <a th:href="@{/register}" class="text-success fw-semibold">Đăng ký miễn phí</a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+<script th:src="@{/js/schedule.js}"></script>
+</body>
+</html>

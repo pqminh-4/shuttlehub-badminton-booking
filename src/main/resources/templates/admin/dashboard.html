@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin-shell :: head('Dashboard tổng quan')}"></head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-shell :: sidebar}"></aside>
+    <div class="admin-main">
+        <header th:replace="~{fragments/admin-shell :: topbar('Dashboard Tổng Quan & Thống Kê Doanh Thu')}"></header>
+
+        <main class="p-4">
+            <div th:replace="~{fragments/admin-shell :: alerts}"></div>
+
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6 col-xl-3">
+                    <div class="sh-card p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Doanh thu hôm nay</div>
+                            <div class="fs-4 fw-bold text-success"
+                                 th:text="${#numbers.formatInteger(stats.todayRevenue, 0, 'POINT')} + ' đ'">0 đ</div>
+                            <div class="small text-muted">Tháng này:
+                                <strong th:text="${#numbers.formatInteger(stats.monthRevenue, 0, 'POINT')} + ' đ'"></strong>
+                            </div>
+                        </div>
+                        <span class="kpi-icon bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <div class="sh-card p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Tỷ lệ lấp đầy hôm nay</div>
+                            <div class="fs-4 fw-bold text-primary" th:text="${stats.todayOccupancyPercent} + '%'">0%</div>
+                            <div class="small text-muted"
+                                 th:text="${stats.bookedSlotsToday} + ' / ' + ${stats.totalCapacitySlotsToday} + ' khung giờ'"></div>
+                        </div>
+                        <span class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-pie-chart-fill"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <div class="sh-card p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Đơn chờ xác nhận</div>
+                            <div class="fs-4 fw-bold text-warning" th:text="${stats.pendingBookings}">0</div>
+                            <div class="small text-muted">Tổng đơn hôm nay: <strong th:text="${stats.todayBookings}"></strong></div>
+                        </div>
+                        <span class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></span>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                    <div class="sh-card p-3 h-100 d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small text-muted fw-semibold">Sân hoạt động &amp; Khách hàng</div>
+                            <div class="fs-4 fw-bold text-dark"
+                                 th:text="${stats.activeCourts} + ' / ' + ${stats.totalCourts} + ' sân'"></div>
+                            <div class="small text-muted">Thành viên: <strong th:text="${stats.totalCustomers}"></strong> khách</div>
+                        </div>
+                        <span class="kpi-icon bg-info-subtle text-info"><i class="bi bi-building-check"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-8">
+                    <div class="sh-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">Biểu đồ doanh thu 7 ngày gần nhất</h2>
+                                <div class="small text-muted">Tổng tiền các đơn đã xác nhận thanh toán (VNĐ)</div>
+                            </div>
+                            <a th:href="@{/admin/bookings}" class="btn btn-outline-success btn-sm rounded-3">
+                                Xem tất cả đơn
+                            </a>
+                        </div>
+                        <div style="height: 270px;">
+                            <canvas id="dailyRevenueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="sh-card p-3 h-100">
+                        <h2 class="h6 fw-bold mb-1">Cơ cấu doanh thu theo sân</h2>
+                        <div class="small text-muted mb-3">Tỷ trọng doanh thu 30 ngày gần nhất</div>
+                        <div style="height: 310px;">
+                            <canvas id="courtRevenueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Schedule Bookings -->
+            <div class="sh-card overflow-hidden">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold mb-0"><i class="bi bi-calendar-day text-success me-2"></i>Lịch đặt sân trong ngày hôm nay</h2>
+                    </div>
+                    <a th:href="@{/admin/bookings/walk-in}" class="btn btn-sh-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Tạo đơn đặt hộ (Khách vãng lai)
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Sân &amp; Giờ chơi</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th>Thanh toán</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác nhanh</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${stats.todayActiveBookings}">
+                            <td>
+                                <a th:href="@{/bookings/{id}(id=${b.id})}" class="fw-bold text-success text-decoration-none"
+                                   th:text="${b.bookingCode}"></a>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${b.customerName}"></div>
+                                <div class="text-muted" th:text="${b.customerPhone}"></div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${b.court.name}"></div>
+                                <span class="badge bg-light text-dark border" th:text="${b.slotSummary}"></span>
+                            </td>
+                            <td class="text-end fw-bold" th:text="${#numbers.formatInteger(b.totalAmount, 0, 'POINT')} + ' đ'"></td>
+                            <td>
+                                <span class="badge rounded-pill" th:classappend="${b.paymentStatus.badgeClass}"
+                                      th:text="${b.paymentStatus.displayName}"></span>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill" th:classappend="${b.status.badgeClass}"
+                                      th:text="${b.status.displayName}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form th:if="${b.paymentStatus.name() == 'UNPAID'}"
+                                      th:action="@{/admin/bookings/{id}/mark-paid(id=${b.id})}" method="post" class="d-inline">
+                                    <input type="hidden" name="returnUrl" value="/admin">
+                                    <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Thu tiền</button>
+                                </form>
+                                <form th:if="${b.status.name() == 'PENDING' or b.status.name() == 'CONFIRMED'}"
+                                      th:action="@{/admin/bookings/{id}/check-in(id=${b.id})}" method="post" class="d-inline">
+                                    <input type="hidden" name="returnUrl" value="/admin">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Check-in</button>
+                                </form>
+                                <a th:href="@{/bookings/{id}(id=${b.id})}" class="btn btn-light border btn-sm py-0 px-2">Xem</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(stats.todayActiveBookings)}">
+                            <td colspan="7" class="text-center py-4 text-muted">Hôm nay chưa có đơn đặt sân nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/admin-shell :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    window.SH_DASHBOARD_DATA = {
+        dailyLabels: /*[[${stats.dailyLabels}]]*/ [],
+        dailyRevenues: /*[[${stats.dailyRevenues}]]*/ [],
+        courtLabels: /*[[${stats.courtLabels}]]*/ [],
+        courtRevenues: /*[[${stats.courtRevenues}]]*/ []
+    };
+</script>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

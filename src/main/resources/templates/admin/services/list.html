@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin-shell :: head('Quản lý dịch vụ phụ trợ')}"></head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-shell :: sidebar}"></aside>
+    <div class="admin-main">
+        <header th:replace="~{fragments/admin-shell :: topbar('Quản lý Dịch Vụ Phụ Trợ (Vợt, Cầu, Nước uống)')}"></header>
+
+        <main class="p-4">
+            <div th:replace="~{fragments/admin-shell :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="sh-card overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Dịch vụ</th>
+                                    <th>Danh mục</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-center">Tồn kho</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="s : ${services}">
+                                    <td class="fw-bold" th:text="${s.name}"></td>
+                                    <td><span class="badge bg-light text-dark border" th:text="${s.category.displayName}"></span></td>
+                                    <td class="text-end fw-semibold text-success"
+                                        th:text="${#numbers.formatInteger(s.price, 0, 'POINT')} + ' đ/' + ${s.unit}"></td>
+                                    <td class="text-center">
+                                        <span class="badge"
+                                              th:classappend="${s.stockQuantity > 10 ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'}"
+                                              th:text="${s.stockQuantity}"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge rounded-pill"
+                                              th:classappend="${s.active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}"
+                                              th:text="${s.active ? 'Đang bán' : 'Tạm ẩn'}"></span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a th:href="@{/admin/services(editId=${s.id})}" class="btn btn-outline-primary btn-sm py-0 px-2">Sửa</a>
+                                        <form th:action="@{/admin/services/{id}/toggle(id=${s.id})}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2"
+                                                    th:text="${s.active ? 'Ẩn' : 'Hiện'}"></button>
+                                        </form>
+                                        <form th:action="@{/admin/services/{id}/delete(id=${s.id})}" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xóa dịch vụ này?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="sh-card p-3">
+                        <h2 class="h6 fw-bold mb-3"
+                            th:text="${serviceForm.id != null ? 'Chỉnh sửa dịch vụ' : 'Thêm dịch vụ mới'}"></h2>
+                        <form th:action="@{/admin/services/save}" th:object="${serviceForm}" method="post" class="vstack gap-2">
+                            <input type="hidden" th:field="*{id}">
+                            <div>
+                                <label class="form-label small fw-semibold mb-1">Tên dịch vụ *</label>
+                                <input type="text" th:field="*{name}" class="form-control form-control-sm"
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{name}"></div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold mb-1">Danh mục</label>
+                                    <select th:field="*{category}" class="form-select form-select-sm">
+                                        <option th:each="cat : ${categories}" th:value="${cat.name()}" th:text="${cat.displayName}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold mb-1">Đơn vị tính *</label>
+                                    <input type="text" th:field="*{unit}" class="form-control form-control-sm" placeholder="Chai, Ống, Lượt">
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold mb-1">Đơn giá (VNĐ) *</label>
+                                    <input type="number" step="1000" th:field="*{price}" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold mb-1">Tồn kho *</label>
+                                    <input type="number" min="0" th:field="*{stockQuantity}" class="form-control form-control-sm">
+                                </div>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" th:field="*{active}" id="svcActive">
+                                <label class="form-check-label small" for="svcActive">Đang kinh doanh</label>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="submit" class="btn btn-sh-primary btn-sm flex-grow-1">Lưu dịch vụ</button>
+                                <a th:if="${serviceForm.id != null}" th:href="@{/admin/services}" class="btn btn-outline-secondary btn-sm">Hủy</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/admin-shell :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin-shell :: head('Quản lý sân cầu lông')}"></head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-shell :: sidebar}"></aside>
+    <div class="admin-main">
+        <header th:replace="~{fragments/admin-shell :: topbar('Quản lý Danh mục Sân Cầu Lông')}"></header>
+
+        <main class="p-4">
+            <div th:replace="~{fragments/admin-shell :: alerts}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="small text-muted">Tổng cộng <strong th:text="${#lists.size(courts)}"></strong> sân trong cụm</div>
+                <a th:href="@{/admin/courts/new}" class="btn btn-sh-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>Thêm sân mới
+                </a>
+            </div>
+
+            <div class="sh-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên sân</th>
+                            <th>Loại sân</th>
+                            <th>Mặt sân</th>
+                            <th class="text-end">Giá cơ bản</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${courts}">
+                            <td><span class="badge bg-dark" th:text="${c.code}"></span></td>
+                            <td>
+                                <div class="fw-bold" th:text="${c.name}"></div>
+                                <div class="text-muted text-truncate" style="max-width: 260px;" th:text="${c.description}"></div>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${c.courtType.badgeClass}" th:text="${c.courtType.displayName}"></span>
+                            </td>
+                            <td th:text="${c.surfaceType}"></td>
+                            <td class="text-end fw-bold text-success"
+                                th:text="${#numbers.formatInteger(c.basePrice, 0, 'POINT')} + ' đ/h'"></td>
+                            <td>
+                                <span class="badge rounded-pill" th:classappend="${c.status.badgeClass}" th:text="${c.status.displayName}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/courts/{id}/edit(id=${c.id})}" class="btn btn-outline-primary btn-sm py-0 px-2">Sửa</a>
+                                <form th:action="@{/admin/courts/{id}/toggle-status(id=${c.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-warning btn-sm py-0 px-2"
+                                            th:text="${c.status.name() == 'ACTIVE' ? 'Bảo trì' : 'Mở lại'}"></button>
+                                </form>
+                                <form th:action="@{/admin/courts/{id}/delete(id=${c.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xác nhận xóa sân này?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/admin-shell :: scripts}"></th:block>
+</body>
+</html>

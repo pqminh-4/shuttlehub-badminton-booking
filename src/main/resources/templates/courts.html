@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public-shell :: head('Danh sách sân & Bảng giá')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Sân cầu lông, Bảng giá &amp; Dịch vụ đi kèm</h1>
+            <p class="text-muted small mb-0" th:text="${facilityName} + ' — ' + ${facilityAddress}"></p>
+        </div>
+        <a th:href="@{/schedule(date=${today})}" class="btn btn-sh-primary">
+            <i class="bi bi-calendar-check me-2"></i>Mở lưới lịch đặt sân
+        </a>
+    </div>
+
+    <!-- Courts -->
+    <h2 class="h5 fw-bold mb-3"><i class="bi bi-grid-3x3-gap text-success me-2"></i>Cụm sân hiện có</h2>
+    <div class="row g-3 mb-5">
+        <div class="col-md-6 col-lg-4" th:each="court : ${courts}">
+            <div class="sh-card p-3 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-dark" th:text="${court.code}">S1</span>
+                    <span class="badge" th:classappend="${court.courtType.badgeClass}" th:text="${court.courtType.displayName}"></span>
+                </div>
+                <h3 class="h6 fw-bold mb-1" th:text="${court.name}"></h3>
+                <div class="small text-muted mb-2"><i class="bi bi-layers me-1"></i><span th:text="${court.surfaceType}"></span></div>
+                <p class="small text-secondary flex-grow-1" th:text="${court.description}"></p>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="fw-bold text-success" th:text="${#numbers.formatInteger(court.basePrice, 0, 'POINT')} + ' đ/giờ'"></span>
+                    <span class="badge rounded-pill" th:classappend="${court.status.badgeClass}" th:text="${court.status.displayName}"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing Rules -->
+    <h2 class="h5 fw-bold mb-3"><i class="bi bi-tags text-success me-2"></i>Quy tắc bảng giá khung giờ</h2>
+    <div class="sh-card p-3 mb-5">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Tên khung giá</th>
+                    <th>Ngày áp dụng</th>
+                    <th>Khung giờ</th>
+                    <th>Mô tả</th>
+                    <th class="text-end">Điều chỉnh so với giá gốc</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rule : ${pricingRules}">
+                    <td class="fw-semibold" th:text="${rule.name}"></td>
+                    <td><span class="badge bg-light text-dark border" th:text="${rule.dayType.displayName}"></span></td>
+                    <td th:text="${rule.timeRangeLabel}"></td>
+                    <td class="small text-muted" th:text="${rule.description}"></td>
+                    <td class="text-end fw-bold"
+                        th:classappend="${rule.priceAdjustment.signum() > 0 ? 'text-danger' : (rule.priceAdjustment.signum() < 0 ? 'text-success' : 'text-muted')}"
+                        th:text="${(rule.priceAdjustment.signum() > 0 ? '+' : '') + #numbers.formatInteger(rule.priceAdjustment, 0, 'POINT') + ' đ/giờ'}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Addon Services -->
+    <h2 class="h5 fw-bold mb-3"><i class="bi bi-cup-straw text-success me-2"></i>Dịch vụ phụ trợ tại sân</h2>
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-3" th:each="svc : ${services}">
+            <div class="sh-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-success-subtle text-success">
+                        <i class="bi me-1" th:classappend="${svc.category.iconClass}"></i>
+                        <span th:text="${svc.category.displayName}"></span>
+                    </span>
+                    <span class="small text-muted" th:text="'Còn ' + ${svc.stockQuantity}"></span>
+                </div>
+                <div class="fw-semibold mb-1" th:text="${svc.name}"></div>
+                <div class="fw-bold text-success"
+                     th:text="${#numbers.formatInteger(svc.price, 0, 'POINT')} + ' đ / ' + ${svc.unit}"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public-shell :: head('403 — Không có quyền truy cập')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<main class="container py-5 text-center">
+    <div class="sh-card p-5 mx-auto" style="max-width: 540px;">
+        <div class="display-3 fw-bold text-danger mb-2">403</div>
+        <h1 class="h4 fw-bold mb-2">Không có quyền truy cập</h1>
+        <p class="text-muted small mb-4"
+           th:text="${errorDetail != null ? errorDetail : 'Tài khoản của bạn không được cấp quyền truy cập khu vực quản trị này.'}"></p>
+        <div class="d-flex justify-content-center gap-2">
+            <a th:href="@{/}" class="btn btn-sh-primary">Về trang chủ</a>
+            <a th:href="@{/schedule}" class="btn btn-outline-secondary rounded-3">Xem lịch sân</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>

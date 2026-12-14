@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public-shell :: head('Đăng nhập')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="sh-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="sh-brand-icon mx-auto mb-3" style="width:48px;height:48px;font-size:1.4rem;">
+                        <i class="bi bi-trophy-fill"></i>
+                    </span>
+                    <h1 class="h4 fw-bold mb-1">Đăng nhập ShuttleHub</h1>
+                    <p class="small text-muted mb-0">Đặt sân nhanh chóng &amp; theo dõi lịch chơi mọi lúc</p>
+                </div>
+
+                <div th:if="${param.error}" class="alert alert-danger small rounded-3 py-2">
+                    <i class="bi bi-exclamation-circle me-1"></i>Tên đăng nhập hoặc mật khẩu không chính xác (hoặc tài khoản đã bị khóa).
+                </div>
+                <div th:if="${param.logout}" class="alert alert-info small rounded-3 py-2">
+                    <i class="bi bi-info-circle me-1"></i>Bạn đã đăng xuất khỏi hệ thống.
+                </div>
+
+                <form th:action="@{/login}" method="post" class="vstack gap-3">
+                    <div>
+                        <label for="username" class="form-label small fw-semibold">Tên đăng nhập</label>
+                        <input type="text" id="username" name="username" class="form-control"
+                               placeholder="Nhập tên đăng nhập..." required autofocus>
+                    </div>
+                    <div>
+                        <label for="password" class="form-label small fw-semibold">Mật khẩu</label>
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="Nhập mật khẩu..." required>
+                    </div>
+                    <button type="submit" class="btn btn-sh-primary w-100 py-2 mt-1">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+                    </button>
+                </form>
+
+                <div class="text-center small mt-3">
+                    Chưa có tài khoản?
+                    <a th:href="@{/register}" class="text-success fw-semibold text-decoration-none">Đăng ký ngay</a>
+                </div>
+
+                <!-- Demo Credentials Helper -->
+                <div class="mt-4 pt-3 border-top">
+                    <div class="small fw-semibold text-muted mb-2 text-center">
+                        <i class="bi bi-stars text-warning me-1"></i>Tài khoản kiểm thử nhanh (Demo)
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-success btn-sm w-100 rounded-3"
+                                    onclick="document.getElementById('username').value='khach1';document.getElementById('password').value='123456';">
+                                <div class="fw-bold">Khách hàng</div>
+                                <div style="font-size:0.72rem;">khach1 / 123456</div>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-dark btn-sm w-100 rounded-3"
+                                    onclick="document.getElementById('username').value='admin';document.getElementById('password').value='Admin@123';">
+                                <div class="fw-bold">Quản trị viên</div>
+                                <div style="font-size:0.72rem;">admin / Admin@123</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>

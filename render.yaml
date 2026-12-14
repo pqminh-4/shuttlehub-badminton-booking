@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: shuttlehub-badminton-booking
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_DB_MODE
+        value: Render Cloud (Demo)
+      - key: TZ
+        value: Asia/Ho_Chi_Minh

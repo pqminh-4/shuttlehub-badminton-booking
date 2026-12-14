@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public-shell :: head('Trang chủ — Đặt sân cầu lông trực tuyến')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container py-4">
+    <!-- Hero Section -->
+    <section class="sh-hero p-4 p-lg-5 mb-5 shadow-sm">
+        <div class="sh-hero-content row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
+                      style="background: rgba(132, 204, 22, 0.2); color: #D9F99D; border: 1px solid rgba(132, 204, 22, 0.4);">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Hệ thống đặt sân trực tuyến 24/7 • Không lo trùng lịch
+                </span>
+                <h1 class="display-6 fw-extrabold mb-3">
+                    Đặt sân cầu lông chuẩn thi đấu tại <span style="color:#BEF264;">ShuttleHub Thủ Đức</span>
+                </h1>
+                <p class="lead opacity-90 mb-4 fs-6">
+                    Cụm 6 sân thảm PVC Enlio &amp; Yonex BWF cao cấp, ánh sáng LED chống lóa, xem lịch trống theo thời gian thực,
+                    bảng giá minh bạch theo khung giờ và giữ sân tức thì chỉ trong 30 giây.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/schedule}" class="btn btn-sh-accent btn-lg px-4">
+                        <i class="bi bi-calendar2-check me-2"></i>Xem lịch &amp; Đặt sân ngay
+                    </a>
+                    <a th:href="@{/courts}" class="btn btn-outline-light btn-lg px-4 rounded-3">
+                        <i class="bi bi-tags me-2"></i>Xem bảng giá
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="bg-white text-dark p-4 rounded-4 shadow">
+                    <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-search text-success"></i>Tra cứu lịch sân trống nhanh
+                    </h2>
+                    <form th:action="@{/schedule}" method="get" class="vstack gap-3">
+                        <div>
+                            <label class="form-label small fw-semibold text-muted mb-1">Chọn ngày dự kiến chơi</label>
+                            <input type="date" name="date" class="form-control form-control-lg"
+                                   th:value="${today}" th:min="${today}">
+                        </div>
+                        <div class="row g-2 text-center small">
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="fw-bold text-success fs-5">6</div>
+                                    <div class="text-muted">Sân đạt chuẩn</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="fw-bold text-success fs-5">05–23h</div>
+                                    <div class="text-muted">Mở cửa mỗi ngày</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="fw-bold text-success fs-5">60k+</div>
+                                    <div class="text-muted">Giá từ / giờ</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-sh-primary btn-lg w-100">
+                            <i class="bi bi-arrow-right-circle me-2"></i>Kiểm tra khung giờ trống
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Row -->
+    <section class="row g-3 mb-5">
+        <div class="col-md-3 col-6">
+            <div class="sh-card p-3 h-100">
+                <div class="kpi-icon bg-success-subtle text-success mb-2"><i class="bi bi-grid-1x2"></i></div>
+                <div class="fw-bold mb-1">Lưới lịch trực quan</div>
+                <p class="small text-muted mb-0">Quan sát toàn bộ 6 sân × 18 khung giờ trong một màn hình duy nhất.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="sh-card p-3 h-100">
+                <div class="kpi-icon bg-warning-subtle text-warning mb-2"><i class="bi bi-shield-lock"></i></div>
+                <div class="fw-bold mb-1">Chống đặt trùng 2 lớp</div>
+                <p class="small text-muted mb-0">Khóa khung giờ nguyên tử ở tầng Transaction &amp; UNIQUE CSDL.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="sh-card p-3 h-100">
+                <div class="kpi-icon bg-info-subtle text-info mb-2"><i class="bi bi-qr-code-scan"></i></div>
+                <div class="fw-bold mb-1">Thanh toán linh hoạt</div>
+                <p class="small text-muted mb-0">Hỗ trợ thanh toán tại quầy hoặc chuyển khoản mã VietQR tức thì.</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="sh-card p-3 h-100">
+                <div class="kpi-icon bg-primary-subtle text-primary mb-2"><i class="bi bi-bag-check"></i></div>
+                <div class="fw-bold mb-1">Dịch vụ đi kèm</div>
+                <p class="small text-muted mb-0">Đặt sẵn thuê vợt Yonex/Lining, ống cầu Thành Công và nước điện giải.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Courts Grid -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-1">Hệ thống sân cầu lông ShuttleHub</h2>
+                <p class="text-muted small mb-0">Chọn sân yêu thích và kiểm tra khung giờ trống trực tuyến</p>
+            </div>
+            <a th:href="@{/schedule}" class="btn btn-outline-success btn-sm rounded-3 fw-semibold">
+                Đặt sân ngay <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-4" th:each="court : ${courts}">
+                <div class="sh-card sh-card-hover p-3 h-100 d-flex flex-column">
+                    <div class="sh-court-graphic mb-3" th:classappend="${court.courtType.name() == 'VIP'} ? 'vip'">
+                        <div class="sh-court-lines"></div>
+                        <span class="position-absolute top-0 start-0 m-2 badge bg-dark bg-opacity-75"
+                              th:text="${court.code}">S1</span>
+                        <span class="position-absolute top-0 end-0 m-2 badge"
+                              th:classappend="${court.courtType.badgeClass}"
+                              th:text="${court.courtType.displayName}">Tiêu chuẩn</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <h3 class="h6 fw-bold mb-0" th:text="${court.name}">Sân 01</h3>
+                        <span class="badge rounded-pill"
+                              th:classappend="${court.status.badgeClass}"
+                              th:text="${court.status.displayName}">Hoạt động</span>
+                    </div>
+                    <div class="small text-muted mb-2">
+                        <i class="bi bi-layers me-1"></i><span th:text="${court.surfaceType}"></span>
+                    </div>
+                    <p class="small text-secondary flex-grow-1 mb-3" th:text="${court.description}"></p>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <div>
+                            <span class="small text-muted d-block">Giá cơ bản</span>
+                            <span class="fw-bold text-success"
+                                  th:text="${#numbers.formatInteger(court.basePrice, 0, 'POINT')} + ' đ/giờ'">80.000 đ/giờ</span>
+                        </div>
+                        <a th:href="@{/schedule(date=${today})}" class="btn btn-sh-primary btn-sm">
+                            Đặt lịch
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Preview -->
+    <section class="sh-card p-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-4">
+                <span class="badge bg-success-subtle text-success mb-2">Minh bạch • Không phụ phí ẩn</span>
+                <h2 class="h4 fw-bold mb-2">Bảng giá động theo khung giờ</h2>
+                <p class="small text-muted mb-3">
+                    Giá mỗi khung giờ 60 phút được tính tự động từ <strong>giá cơ bản của sân</strong>
+                    cộng với <strong>mức điều chỉnh khung giờ</strong> (ưu đãi giờ sáng, phụ thu giờ vàng 17h–21h và cuối tuần).
+                </p>
+                <a th:href="@{/schedule}" class="btn btn-sh-primary btn-sm">
+                    <i class="bi bi-calculator me-1"></i>Xem giá trực tiếp trên lưới lịch
+                </a>
+            </div>
+            <div class="col-lg-8">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Khung giá</th>
+                            <th>Ngày áp dụng</th>
+                            <th>Khung giờ</th>
+                            <th class="text-end">Điều chỉnh</th>
+                            <th class="text-end">Sân Tiêu chuẩn</th>
+                            <th class="text-end">Sân VIP</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="rule : ${pricingRules}">
+                            <td class="fw-semibold" th:text="${rule.name}"></td>
+                            <td><span class="badge bg-light text-dark border" th:text="${rule.dayType.displayName}"></span></td>
+                            <td th:text="${rule.timeRangeLabel}"></td>
+                            <td class="text-end fw-semibold"
+                                th:classappend="${rule.priceAdjustment.signum() > 0 ? 'text-danger' : (rule.priceAdjustment.signum() < 0 ? 'text-success' : 'text-muted')}"
+                                th:text="${(rule.priceAdjustment.signum() > 0 ? '+' : '') + #numbers.formatInteger(rule.priceAdjustment, 0, 'POINT') + ' đ'}">
+                            </td>
+                            <td class="text-end fw-bold"
+                                th:text="${#numbers.formatInteger(80000 + rule.priceAdjustment.intValue(), 0, 'POINT')} + ' đ'"></td>
+                            <td class="text-end fw-bold text-success"
+                                th:text="${#numbers.formatInteger(110000 + rule.priceAdjustment.intValue(), 0, 'POINT')} + ' đ'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>

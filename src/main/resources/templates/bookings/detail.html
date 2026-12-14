@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/public-shell :: head('Chi tiết đơn đặt sân ' + ${booking.bookingCode})}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container py-4">
+    <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <a th:href="@{/bookings/my}" class="btn btn-outline-secondary btn-sm rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>Lịch sử đặt sân
+        </a>
+        <div sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/admin/bookings}" class="btn btn-outline-success btn-sm rounded-3">
+                <i class="bi bi-speedometer2 me-1"></i>Về danh sách quản trị
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: Booking Receipt -->
+        <div class="col-lg-8">
+            <div class="sh-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-3 mb-3 gap-2">
+                    <div>
+                        <div class="small text-muted">Mã đơn đặt sân điện tử</div>
+                        <h1 class="h4 fw-bold text-success mb-1" th:text="${booking.bookingCode}">SH-20261214-1001</h1>
+                        <div class="small text-muted">
+                            Tạo lúc: <span th:text="${#temporals.format(booking.createdAt, 'HH:mm dd/MM/yyyy')}"></span>
+                            <span th:if="${booking.walkIn}" class="badge bg-info-subtle text-info ms-2">Đơn vãng lai (Quầy)</span>
+                        </div>
+                    </div>
+                    <div class="text-md-end">
+                        <span class="badge rounded-pill px-3 py-2 fs-6"
+                              th:classappend="${booking.status.badgeClass}"
+                              th:text="${booking.status.displayName}"></span>
+                        <div class="mt-2">
+                            <span class="badge rounded-pill px-2 py-1"
+                                  th:classappend="${booking.paymentStatus.badgeClass}"
+                                  th:text="${booking.paymentStatus.displayName}"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Court & Customer Info -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <div class="small text-muted mb-1">Thông tin sân</div>
+                            <div class="fw-bold" th:text="${booking.court.name}"></div>
+                            <div class="small text-secondary" th:text="${booking.court.surfaceType}"></div>
+                            <div class="small fw-semibold text-success mt-2">
+                                <i class="bi bi-calendar-event me-1"></i>
+                                Ngày chơi: <span th:text="${#temporals.format(booking.bookingDate, 'dd/MM/yyyy')}"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <div class="small text-muted mb-1">Người đặt sân</div>
+                            <div class="fw-bold" th:text="${booking.customerName}"></div>
+                            <div class="small text-secondary">
+                                <i class="bi bi-telephone me-1"></i><span th:text="${booking.customerPhone}"></span>
+                            </div>
+                            <div class="small text-secondary mt-2">
+                                <i class="bi bi-wallet2 me-1"></i><span th:text="${booking.paymentMethod.displayName}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slots Table -->
+                <h2 class="h6 fw-bold mb-2">Chi tiết khung giờ (<span th:text="${booking.totalHours}"></span> giờ)</h2>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm align-middle">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Khung giờ</th>
+                            <th>Áp dụng biểu giá</th>
+                            <th class="text-end">Đơn giá</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="slot : ${booking.slots}">
+                            <td class="fw-semibold" th:text="${slot.timeRangeLabel}"></td>
+                            <td class="small text-muted" th:text="${slot.pricingLabel}"></td>
+                            <td class="text-end fw-semibold"
+                                th:text="${#numbers.formatInteger(slot.unitPrice, 0, 'POINT')} + ' đ'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Services Table -->
+                <div th:if="${!#lists.isEmpty(booking.serviceItems)}" class="mb-4">
+                    <h2 class="h6 fw-bold mb-2">Dịch vụ phụ trợ đi kèm</h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Tên dịch vụ</th>
+                                <th class="text-center">SL</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${booking.serviceItems}">
+                                <td th:text="${item.service.name}"></td>
+                                <td class="text-center" th:text="${item.quantity} + ' ' + ${item.service.unit}"></td>
+                                <td class="text-end" th:text="${#numbers.formatInteger(item.unitPrice, 0, 'POINT')} + ' đ'"></td>
+                                <td class="text-end fw-semibold" th:text="${#numbers.formatInteger(item.subtotal, 0, 'POINT')} + ' đ'"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Notes / Cancel Reason -->
+                <div th:if="${booking.notes != null and !booking.notes.isBlank()}" class="alert alert-light border small mb-3">
+                    <strong>Ghi chú:</strong> <span th:text="${booking.notes}"></span>
+                </div>
+                <div th:if="${booking.cancelReason != null and !booking.cancelReason.isBlank()}" class="alert alert-danger small mb-3">
+                    <strong>Lý do hủy đơn:</strong> <span th:text="${booking.cancelReason}"></span>
+                </div>
+
+                <!-- Totals -->
+                <div class="p-3 rounded-3 bg-success-subtle bg-opacity-50">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Tổng tiền sân</span>
+                        <span class="fw-semibold" th:text="${#numbers.formatInteger(booking.courtAmount, 0, 'POINT')} + ' đ'"></span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span>Tổng dịch vụ phụ trợ</span>
+                        <span class="fw-semibold" th:text="${#numbers.formatInteger(booking.serviceAmount, 0, 'POINT')} + ' đ'"></span>
+                    </div>
+                    <div class="d-flex justify-content-between pt-2 border-top fs-5 fw-bold text-success">
+                        <span>TỔNG CỘNG</span>
+                        <span th:text="${#numbers.formatInteger(booking.totalAmount, 0, 'POINT')} + ' đ'"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Payment VietQR & Actions -->
+        <div class="col-lg-4">
+            <!-- VietQR Panel -->
+            <div class="sh-card p-4 mb-3 text-center"
+                 th:if="${booking.paymentMethod.name() == 'VIETQR' and booking.status.name() != 'CANCELLED'}">
+                <span class="badge bg-success-subtle text-success mb-2">VietQR Demo • Chuyển khoản nhanh 24/7</span>
+                <h2 class="h6 fw-bold mb-3">Quét mã để thanh toán đơn sân</h2>
+
+                <!-- Crisp Embedded Decorative VietQR SVG (no broken external links) -->
+                <div class="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-3">
+                    <svg width="176" height="176" viewBox="0 0 176 176" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mã VietQR mô phỏng">
+                        <rect width="176" height="176" fill="#FFFFFF"/>
+                        <!-- Top-left finder -->
+                        <rect x="10" y="10" width="44" height="44" fill="#064E3B" rx="4"/>
+                        <rect x="17" y="17" width="30" height="30" fill="#FFFFFF"/>
+                        <rect x="23" y="23" width="18" height="18" fill="#047857" rx="2"/>
+                        <!-- Top-right finder -->
+                        <rect x="122" y="10" width="44" height="44" fill="#064E3B" rx="4"/>
+                        <rect x="129" y="17" width="30" height="30" fill="#FFFFFF"/>
+                        <rect x="135" y="23" width="18" height="18" fill="#047857" rx="2"/>
+                        <!-- Bottom-left finder -->
+                        <rect x="10" y="122" width="44" height="44" fill="#064E3B" rx="4"/>
+                        <rect x="17" y="129" width="30" height="30" fill="#FFFFFF"/>
+                        <rect x="23" y="135" width="18" height="18" fill="#047857" rx="2"/>
+                        <!-- Data modules -->
+                        <g fill="#0F172A">
+                            <rect x="64" y="12" width="10" height="10"/><rect x="82" y="12" width="10" height="10"/><rect x="100" y="12" width="12" height="10"/>
+                            <rect x="64" y="28" width="18" height="10"/><rect x="92" y="28" width="10" height="10"/>
+                            <rect x="74" y="44" width="10" height="10"/><rect x="100" y="44" width="12" height="10"/>
+                            <rect x="12" y="64" width="10" height="10"/><rect x="30" y="64" width="16" height="10"/><rect x="56" y="64" width="10" height="10"/>
+                            <rect x="110" y="64" width="14" height="10"/><rect x="134" y="64" width="10" height="10"/><rect x="154" y="64" width="12" height="10"/>
+                            <rect x="12" y="84" width="18" height="10"/><rect x="40" y="84" width="12" height="10"/>
+                            <rect x="122" y="84" width="12" height="10"/><rect x="144" y="84" width="22" height="10"/>
+                            <rect x="12" y="102" width="10" height="10"/><rect x="32" y="102" width="20" height="10"/><rect x="64" y="102" width="10" height="10"/>
+                            <rect x="104" y="102" width="16" height="10"/><rect x="134" y="102" width="10" height="10"/><rect x="154" y="102" width="12" height="10"/>
+                            <rect x="64" y="122" width="14" height="10"/><rect x="88" y="122" width="12" height="10"/><rect x="112" y="122" width="14" height="10"/>
+                            <rect x="138" y="122" width="26" height="10"/>
+                            <rect x="64" y="140" width="10" height="10"/><rect x="84" y="140" width="20" height="10"/><rect x="116" y="140" width="10" height="10"/>
+                            <rect x="138" y="140" width="10" height="10"/><rect x="156" y="140" width="10" height="10"/>
+                            <rect x="64" y="156" width="22" height="10"/><rect x="96" y="156" width="14" height="10"/><rect x="122" y="156" width="20" height="10"/>
+                            <rect x="150" y="156" width="16" height="10"/>
+                        </g>
+                        <!-- Center badge -->
+                        <rect x="68" y="68" width="40" height="40" rx="8" fill="#047857"/>
+                        <text x="88" y="93" text-anchor="middle" fill="#BEF264" font-size="14" font-weight="800" font-family="sans-serif">SH</text>
+                    </svg>
+                </div>
+
+                <div class="text-start small bg-light rounded-3 p-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Ngân hàng:</span>
+                        <span class="fw-semibold">MB Bank (Quân Đội)</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Số tài khoản:</span>
+                        <span class="fw-semibold">0909 888 6668</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Chủ TK:</span>
+                        <span class="fw-semibold">CUM SAN SHUTTLEHUB</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Số tiền:</span>
+                        <span class="fw-bold text-success" th:text="${#numbers.formatInteger(booking.totalAmount, 0, 'POINT')} + ' đ'"></span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Nội dung CK:</span>
+                        <span class="fw-bold text-danger" th:text="${booking.bookingCode}"></span>
+                    </div>
+                </div>
+                <p class="small text-muted mt-2 mb-0" th:if="${booking.paymentStatus.name() == 'UNPAID'}">
+                    Sau khi chuyển khoản, quản trị viên sẽ đối soát và xác nhận trạng thái <strong>Đã thanh toán</strong>.
+                </p>
+            </div>
+
+            <!-- Customer Cancel Box -->
+            <div class="sh-card p-4 mb-3" th:if="${canCustomerCancel}">
+                <h2 class="h6 fw-bold text-danger mb-2"><i class="bi bi-x-circle me-1"></i>Hủy lịch đặt sân</h2>
+                <p class="small text-muted mb-3">
+                    Bạn vẫn còn trong thời hạn tự hủy (trước giờ chơi tối thiểu <strong th:text="${cancelCutoffHours}">2</strong> tiếng).
+                    Khung giờ sẽ được mở lại ngay sau khi hủy.
+                </p>
+                <form th:action="@{/bookings/{id}/cancel(id=${booking.id})}" method="post"
+                      onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn đặt sân này?');">
+                    <div class="mb-2">
+                        <input type="text" name="reason" class="form-control form-control-sm"
+                               placeholder="Lý do hủy (tùy chọn)...">
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-3 fw-semibold">
+                        Xác nhận hủy đơn sân
+                    </button>
+                </form>
+            </div>
+
+            <!-- Admin Quick Workflow Actions -->
+            <div class="sh-card p-4" sec:authorize="hasRole('ADMIN')" th:if="${booking.status.name() != 'CANCELLED' and booking.status.name() != 'COMPLETED'}">
+                <h2 class="h6 fw-bold mb-3"><i class="bi bi-sliders text-success me-1"></i>Thao tác nhanh (Admin)</h2>
+                <div class="d-grid gap-2">
+                    <form th:if="${booking.status.name() == 'PENDING'}"
+                          th:action="@{/admin/bookings/{id}/confirm(id=${booking.id})}" method="post">
+                        <input type="hidden" name="returnUrl" th:value="'/bookings/' + ${booking.id}">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Duyệt xác nhận đơn</button>
+                    </form>
+                    <form th:if="${booking.paymentStatus.name() == 'UNPAID'}"
+                          th:action="@{/admin/bookings/{id}/mark-paid(id=${booking.id})}" method="post">
+                        <input type="hidden" name="returnUrl" th:value="'/bookings/' + ${booking.id}">
+                        <button type="submit" class="btn btn-sh-primary btn-sm w-100">Xác nhận đã thanh toán</button>
+                    </form>
+                    <form th:if="${booking.status.name() == 'PENDING' or booking.status.name() == 'CONFIRMED'}"
+                          th:action="@{/admin/bookings/{id}/check-in(id=${booking.id})}" method="post">
+                        <input type="hidden" name="returnUrl" th:value="'/bookings/' + ${booking.id}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Khách Check-in lên sân</button>
+                    </form>
+                    <form th:if="${booking.status.name() == 'CHECKED_IN' or booking.status.name() == 'CONFIRMED'}"
+                          th:action="@{/admin/bookings/{id}/complete(id=${booking.id})}" method="post">
+                        <input type="hidden" name="returnUrl" th:value="'/bookings/' + ${booking.id}">
+                        <button type="submit" class="btn btn-success btn-sm w-100">Hoàn tất đơn &amp; Thu đủ tiền</button>
+                    </form>
+                    <form th:action="@{/admin/bookings/{id}/cancel(id=${booking.id})}" method="post"
+                          onsubmit="return confirm('Xác nhận hủy đơn này và giải phóng khung giờ?');">
+                        <input type="hidden" name="returnUrl" th:value="'/bookings/' + ${booking.id}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Hủy đơn (Admin)</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin-shell :: head('Quản lý tài khoản người dùng')}"></head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-shell :: sidebar}"></aside>
+    <div class="admin-main">
+        <header th:replace="~{fragments/admin-shell :: topbar('Quản lý Tài Khoản Khách Hàng & Phân Quyền')}"></header>
+
+        <main class="p-4">
+            <div th:replace="~{fragments/admin-shell :: alerts}"></div>
+
+            <div class="sh-card p-3 mb-3">
+                <form th:action="@{/admin/users}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold mb-1">Tìm kiếm (Username / Họ tên / Email / SĐT)</label>
+                        <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold mb-1">Vai trò</label>
+                        <select name="role" class="form-select form-select-sm">
+                            <option value="">-- Tất cả vai trò --</option>
+                            <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.displayName}"
+                                    th:selected="${selectedRole == r}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-sh-primary btn-sm">Lọc tài khoản</button>
+                        <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm rounded-3">Đặt lại</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="sh-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Username</th>
+                            <th>Họ và tên</th>
+                            <th>Email &amp; SĐT</th>
+                            <th>Vai trò</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${usersPage.content}">
+                            <td class="fw-bold" th:text="${u.username}"></td>
+                            <td th:text="${u.fullName}"></td>
+                            <td>
+                                <div th:text="${u.email}"></div>
+                                <div class="text-muted" th:text="${u.phone}"></div>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${u.role.name() == 'ADMIN' ? 'bg-dark text-warning' : 'bg-success-subtle text-success'}"
+                                      th:text="${u.role.displayName}"></span>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill"
+                                      th:classappend="${u.enabled ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}"
+                                      th:text="${u.enabled ? 'Hoạt động' : 'Đã khóa'}"></span>
+                            </td>
+                            <td th:text="${#temporals.format(u.createdAt, 'dd/MM/yyyy')}"></td>
+                            <td class="text-end text-nowrap">
+                                <form th:action="@{/admin/users/{id}/toggle-role(id=${u.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Thay đổi vai trò tài khoản này?');">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Đổi quyền</button>
+                                </form>
+                                <form th:action="@{/admin/users/{id}/toggle-enabled(id=${u.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm py-0 px-2"
+                                            th:classappend="${u.enabled ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                            th:text="${u.enabled ? 'Khóa' : 'Mở khóa'}"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/admin-shell :: scripts}"></th:block>
+</body>
+</html>

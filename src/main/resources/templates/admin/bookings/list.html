@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin-shell :: head('Quản lý đơn đặt sân')}"></head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-shell :: sidebar}"></aside>
+    <div class="admin-main">
+        <header th:replace="~{fragments/admin-shell :: topbar('Quản lý Đơn Đặt Sân (Tìm kiếm, Lọc & Phân trang)')}"></header>
+
+        <main class="p-4">
+            <div th:replace="~{fragments/admin-shell :: alerts}"></div>
+
+            <!-- Safe Pagination / Validation Warnings (COS141 Bai 7.1) -->
+            <div th:if="${!#lists.isEmpty(warnings)}" class="alert alert-warning rounded-3 border-0 shadow-sm small mb-3">
+                <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Hệ thống đã tự động chuẩn hóa tham số truy vấn:</div>
+                <ul class="mb-0 ps-3">
+                    <li th:each="w : ${warnings}" th:text="${w}"></li>
+                </ul>
+            </div>
+
+            <!-- Search & Multi-filter Card -->
+            <div class="sh-card p-3 mb-3">
+                <form th:action="@{/admin/bookings}" method="get" class="row g-2 align-items-end">
+                    <input type="hidden" name="page" value="0">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold mb-1">Từ khóa (Mã đơn / Tên / SĐT)</label>
+                        <input type="text" name="keyword" class="form-control form-control-sm"
+                               th:value="${keyword}" placeholder="VD: SH-2026..., Minh Khoa, 0903...">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Sân</label>
+                        <select name="courtId" class="form-select form-select-sm">
+                            <option value="">-- Tất cả sân --</option>
+                            <option th:each="c : ${courts}" th:value="${c.id}" th:text="${c.name}"
+                                    th:selected="${selectedCourtId != null and selectedCourtId == c.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">-- Tất cả --</option>
+                            <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.displayName}"
+                                    th:selected="${selectedStatus == st}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Thanh toán</label>
+                        <select name="paymentStatus" class="form-select form-select-sm">
+                            <option value="">-- Tất cả --</option>
+                            <option th:each="ps : ${paymentStatuses}" th:value="${ps.name()}" th:text="${ps.displayName}"
+                                    th:selected="${selectedPaymentStatus == ps}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold mb-1">Sắp xếp &amp; Số dòng/trang</label>
+                        <div class="d-flex gap-1">
+                            <select name="sort" class="form-select form-select-sm">
+                                <option value="createdAt,desc" th:selected="${currentSort == 'createdAt,desc'}">Mới tạo nhất</option>
+                                <option value="bookingDate,desc" th:selected="${currentSort == 'bookingDate,desc'}">Ngày chơi (Mới→Cũ)</option>
+                                <option value="bookingDate,asc" th:selected="${currentSort == 'bookingDate,asc'}">Ngày chơi (Cũ→Mới)</option>
+                                <option value="totalAmount,desc" th:selected="${currentSort == 'totalAmount,desc'}">Tổng tiền (Cao→Thấp)</option>
+                                <option value="totalAmount,asc" th:selected="${currentSort == 'totalAmount,asc'}">Tổng tiền (Thấp→Cao)</option>
+                            </select>
+                            <select name="size" class="form-select form-select-sm" style="width: 78px;">
+                                <option value="5" th:selected="${size == 5}">5</option>
+                                <option value="10" th:selected="${size == 10}">10</option>
+                                <option value="20" th:selected="${size == 20}">20</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Từ ngày chơi</label>
+                        <input type="date" name="fromDate" class="form-control form-control-sm" th:value="${fromDate}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Đến ngày chơi</label>
+                        <input type="date" name="toDate" class="form-control form-control-sm" th:value="${toDate}">
+                    </div>
+                    <div class="col-md-8 d-flex justify-content-md-end gap-2">
+                        <a th:href="@{/admin/bookings}" class="btn btn-outline-secondary btn-sm rounded-3">Đặt lại</a>
+                        <button type="submit" class="btn btn-sh-primary btn-sm">
+                            <i class="bi bi-funnel me-1"></i>Áp dụng lọc
+                        </button>
+                        <a th:href="@{/admin/bookings/walk-in}" class="btn btn-sh-accent btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i>Đặt hộ khách vãng lai
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Summary strip -->
+            <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+                <div>
+                    Tìm thấy <strong class="text-dark" th:text="${bookingsPage.totalElements}">0</strong> đơn đặt sân
+                    • Trang <strong class="text-dark" th:text="${bookingsPage.totalPages == 0 ? 0 : bookingsPage.number + 1}"></strong>/<span th:text="${bookingsPage.totalPages}"></span>
+                    (<code>size=<span th:text="${size}"></span></code>, <code>sort=<span th:text="${currentSort}"></span></code>)
+                </div>
+            </div>
+
+            <!-- Bookings Table -->
+            <div class="sh-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Sân &amp; Ngày giờ</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th>Thanh toán</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác nghiệp vụ</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="b : ${bookingsPage.content}">
+                            <td class="text-nowrap">
+                                <a th:href="@{/bookings/{id}(id=${b.id})}" class="fw-bold text-success text-decoration-none"
+                                   th:text="${b.bookingCode}"></a>
+                                <div class="text-muted" style="font-size:0.74rem;"
+                                     th:text="${#temporals.format(b.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">
+                                    <span th:text="${b.customerName}"></span>
+                                    <span th:if="${b.walkIn}" class="badge bg-info-subtle text-info ms-1">Quầy</span>
+                                </div>
+                                <div class="text-muted" th:text="${b.customerPhone}"></div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${b.court.name}"></div>
+                                <div>
+                                    <span class="text-muted me-1" th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}"></span>
+                                    <span class="badge bg-light text-dark border" th:text="${b.slotSummary}"></span>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <div class="fw-bold" th:text="${#numbers.formatInteger(b.totalAmount, 0, 'POINT')} + ' đ'"></div>
+                                <div class="text-muted" style="font-size:0.72rem;" th:text="${b.paymentMethod.displayName}"></div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill" th:classappend="${b.paymentStatus.badgeClass}"
+                                      th:text="${b.paymentStatus.displayName}"></span>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill" th:classappend="${b.status.badgeClass}"
+                                      th:text="${b.status.displayName}"></span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1">
+                                    <form th:if="${b.status.name() == 'PENDING'}"
+                                          th:action="@{/admin/bookings/{id}/confirm(id=${b.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2" title="Duyệt đơn">Duyệt</button>
+                                    </form>
+                                    <form th:if="${b.paymentStatus.name() == 'UNPAID' and b.status.name() != 'CANCELLED'}"
+                                          th:action="@{/admin/bookings/{id}/mark-paid(id=${b.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-success btn-sm py-0 px-2" title="Xác nhận thu tiền">Thu tiền</button>
+                                    </form>
+                                    <form th:if="${b.status.name() == 'CONFIRMED'}"
+                                          th:action="@{/admin/bookings/{id}/check-in(id=${b.id})}" method="post">
+                                        <button type="submit" class="btn btn-outline-info btn-sm py-0 px-2">Check-in</button>
+                                    </form>
+                                    <form th:if="${b.status.name() == 'CHECKED_IN'}"
+                                          th:action="@{/admin/bookings/{id}/complete(id=${b.id})}" method="post">
+                                        <button type="submit" class="btn btn-success btn-sm py-0 px-2">Hoàn tất</button>
+                                    </form>
+                                    <form th:if="${b.status.name() != 'CANCELLED' and b.status.name() != 'COMPLETED'}"
+                                          th:action="@{/admin/bookings/{id}/cancel(id=${b.id})}" method="post"
+                                          onsubmit="return confirm('Hủy đơn này và mở lại khung giờ?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Hủy</button>
+                                    </form>
+                                    <a th:href="@{/bookings/{id}(id=${b.id})}" class="btn btn-light border btn-sm py-0 px-2">Chi tiết</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${bookingsPage.empty}">
+                            <td colspan="7" class="text-center py-5 text-muted">Không có đơn đặt sân nào khớp điều kiện lọc.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination preserving ALL filter & sort parameters -->
+            <nav th:if="${bookingsPage.totalPages > 1}" class="mt-3 d-flex justify-content-center">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item" th:classappend="${bookingsPage.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/bookings(page=0, size=${size}, sort=${currentSort}, keyword=${keyword}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus}, courtId=${selectedCourtId}, fromDate=${fromDate}, toDate=${toDate})}">Đầu</a>
+                    </li>
+                    <li class="page-item" th:classappend="${bookingsPage.first} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/bookings(page=${bookingsPage.number - 1}, size=${size}, sort=${currentSort}, keyword=${keyword}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus}, courtId=${selectedCourtId}, fromDate=${fromDate}, toDate=${toDate})}">« Trước</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, bookingsPage.totalPages - 1)}"
+                        th:classappend="${i == bookingsPage.number} ? 'active'">
+                        <a class="page-link"
+                           th:href="@{/admin/bookings(page=${i}, size=${size}, sort=${currentSort}, keyword=${keyword}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus}, courtId=${selectedCourtId}, fromDate=${fromDate}, toDate=${toDate})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${bookingsPage.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/bookings(page=${bookingsPage.number + 1}, size=${size}, sort=${currentSort}, keyword=${keyword}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus}, courtId=${selectedCourtId}, fromDate=${fromDate}, toDate=${toDate})}">Sau »</a>
+                    </li>
+                    <li class="page-item" th:classappend="${bookingsPage.last} ? 'disabled'">
+                        <a class="page-link"
+                           th:href="@{/admin/bookings(page=${bookingsPage.totalPages - 1}, size=${size}, sort=${currentSort}, keyword=${keyword}, status=${selectedStatus}, paymentStatus=${selectedPaymentStatus}, courtId=${selectedCourtId}, fromDate=${fromDate}, toDate=${toDate})}">Cuối</a>
+                    </li>
+                </ul>
+            </nav>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/admin-shell :: scripts}"></th:block>
+</body>
+</html>

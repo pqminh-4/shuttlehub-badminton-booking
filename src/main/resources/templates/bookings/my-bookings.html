@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/public-shell :: head('Lịch sử đặt sân của tôi')}"></head>
+<body>
+<nav th:replace="~{fragments/public-shell :: navbar}"></nav>
+<div th:replace="~{fragments/public-shell :: alerts}"></div>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Lịch sử đặt sân của tôi</h1>
+            <p class="small text-muted mb-0">Theo dõi trạng thái đơn, mã thanh toán VietQR và quản lý hủy lịch</p>
+        </div>
+        <a th:href="@{/schedule}" class="btn btn-sh-primary">
+            <i class="bi bi-plus-circle me-2"></i>Đặt sân mới
+        </a>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a th:href="@{/bookings/my}" class="btn btn-sm rounded-pill"
+           th:classappend="${selectedStatus == null ? 'btn-success' : 'btn-outline-secondary'}">Tất cả</a>
+        <a th:each="st : ${statuses}"
+           th:href="@{/bookings/my(status=${st.name()})}"
+           class="btn btn-sm rounded-pill"
+           th:classappend="${selectedStatus == st ? 'btn-success' : 'btn-outline-secondary'}"
+           th:text="${st.displayName}"></a>
+    </div>
+
+    <div class="sh-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Sân &amp; Ngày chơi</th>
+                    <th>Khung giờ</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${bookingsPage.content}">
+                    <td>
+                        <a th:href="@{/bookings/{id}(id=${b.id})}" class="fw-bold text-success text-decoration-none"
+                           th:text="${b.bookingCode}"></a>
+                        <div class="small text-muted" th:text="${#temporals.format(b.createdAt, 'dd/MM HH:mm')}"></div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${b.court.name}"></div>
+                        <div class="small text-muted" th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}"></div>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border" th:text="${b.slotSummary}"></span>
+                        <span class="small text-muted ms-1" th:text="'(' + ${b.totalHours} + 'h)'"></span>
+                    </td>
+                    <td class="text-end fw-bold" th:text="${#numbers.formatInteger(b.totalAmount, 0, 'POINT')} + ' đ'"></td>
+                    <td>
+                        <span class="badge rounded-pill" th:classappend="${b.paymentStatus.badgeClass}"
+                              th:text="${b.paymentStatus.displayName}"></span>
+                    </td>
+                    <td>
+                        <span class="badge rounded-pill" th:classappend="${b.status.badgeClass}"
+                              th:text="${b.status.displayName}"></span>
+                    </td>
+                    <td class="text-end">
+                        <a th:href="@{/bookings/{id}(id=${b.id})}" class="btn btn-outline-success btn-sm rounded-3">
+                            Chi tiết
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${bookingsPage.empty}">
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+                        Bạn chưa có đơn đặt sân nào phù hợp bộ lọc.
+                        <div class="mt-2"><a th:href="@{/schedule}" class="btn btn-sh-primary btn-sm">Đặt sân ngay</a></div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav th:if="${bookingsPage.totalPages > 1}" class="mt-3 d-flex justify-content-center">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" th:classappend="${bookingsPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/bookings/my(page=${bookingsPage.number - 1}, status=${selectedStatus})}">« Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, bookingsPage.totalPages - 1)}"
+                th:classappend="${i == bookingsPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/bookings/my(page=${i}, status=${selectedStatus})}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${bookingsPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/bookings/my(page=${bookingsPage.number + 1}, status=${selectedStatus})}">Sau »</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments/public-shell :: footer}"></footer>
+<th:block th:replace="~{fragments/public-shell :: scripts}"></th:block>
+</body>
+</html>
